@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Check-in Fechado</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body {
+            background: linear-gradient(135deg, #0d1b2a 0%, #1b263b 100%);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+        .logo {
+            font-size: 3.5rem;
+            color: #ff4757;
+            margin-bottom: 15px;
+        }
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #ff4757, #ff6b81);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle {
+            color: #a0aec0;
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+        }
+        .status-box {
+            background: rgba(255, 71, 87, 0.1);
+            border: 2px solid rgba(255, 71, 87, 0.3);
+            border-radius: 12px;
+            padding: 30px;
+            margin: 25px 0;
+            text-align: center;
+        }
+        .status-icon {
+            font-size: 4rem;
+            color: #ff4757;
+            margin-bottom: 20px;
+            animation: shake 0.5s ease-in-out infinite alternate;
+        }
+        @keyframes shake {
+            from { transform: rotate(-5deg); }
+            to { transform: rotate(5deg); }
+        }
+        .status-text {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #ff6b81;
+            margin-bottom: 10px;
+        }
+        .status-detail {
+            color: #cbd5e0;
+            font-size: 1rem;
+            line-height: 1.5;
+        }
+        .check-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(90deg, #4a5568, #718096);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+            margin-bottom: 25px;
+        }
+        .check-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(113, 128, 150, 0.3);
+        }
+        .check-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .message {
+            margin-top: 25px;
+            padding: 15px;
+            border-radius: 12px;
+            font-weight: 600;
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .info {
+            background: rgba(113, 128, 150, 0.2);
+            color: #cbd5e0;
+            border: 1px solid #718096;
+            display: block;
+        }
+        .error {
+            background: rgba(231, 76, 60, 0.2);
+            color: #e74c3c;
+            border: 1px solid #e74c3c;
+            display: block;
+        }
+        .loading {
+            color: #4fc3f7;
+            margin-top: 15px;
+        }
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top: 4px solid #4fc3f7;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 15px auto;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        footer {
+            margin-top: 30px;
+            color: #718096;
+            font-size: 0.9rem;
+        }
+        .instructions {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 30px;
+            text-align: left;
+        }
+        .instructions h3 {
+            color: #ff6b81;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .instructions ul {
+            padding-left: 20px;
+            color: #cbd5e0;
+        }
+        .instructions li {
+            margin-bottom: 8px;
+        }
+        
+        /* Animação de pulso para o status */
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        /* Indicador de status */
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ff4757;
+            margin-right: 8px;
+            animation: blink 1.5s infinite;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">
+            <i class="fas fa-plane"></i>
+        </div>
+        <h1>Sistema de Check-in Fechado</h1>
+        <p class="subtitle">O check-in para seu voo ainda não está disponível</p>
+        
+        <div class="status-box">
+            <div class="status-icon">
+                <i class="fas fa-lock"></i>
+            </div>
+            <div class="status-text">CHECK-IN FECHADO</div>
+            <div class="status-detail">
+                Este site está temporariamente indisponível para check-in. 
+                Seu voo ainda não liberou o check-in.
+            </div>
+        </div>
+        
+        <button class="check-btn" id="checkBtn">
+            <i class="fas fa-sync-alt"></i> VERIFICAR STATUS
+        </button>
+        
+        <div id="message" class="message"></div>
+        
+        <div id="loading" class="loading" style="display: none;">
+            <div class="spinner"></div>
+            Verificando status do sistema...
+        </div>
+        
+        <div class="instructions">
+            <h3><i class="fas fa-info-circle"></i> Informações Importantes</h3>
+            <ul>
+                <li>O check-in online abre 48 horas antes do horário do voo</li>
+                <li>Você receberá um e-mail quando o check-in for liberado</li>
+                <li>Verifique o e-mail de confirmação da sua reserva</li>
+                <li>Para dúvidas, entre em contato com o suporte</li>
+            </ul>
+        </div>
+        
+        <footer>
+            <p><span class="status-indicator"></span> Sistema de Check-in - Status: FECHADO</p>
+        </footer>
+    </div>
+
+    <script>
+        document.getElementById('checkBtn').addEventListener('click', checkStatus);
+        
+        // Configuração do sistema
+        const SYSTEM_CONFIG = {
+            // Hora em que o sistema será reaberto (exemplo: amanhã às 10:00)
+            reopenTime: getTomorrow10AM(),
+            supportEmail: "suporte@voosonline.com",
+            supportPhone: "(11) 4002-8922"
+        };
+        
+        function getTomorrow10AM() {
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            tomorrow.setHours(10, 0, 0, 0);
+            return tomorrow;
+        }
+        
+        async function checkStatus() {
+            const checkBtn = document.getElementById('checkBtn');
+            const messageDiv = document.getElementById('message');
+            const loadingDiv = document.getElementById('loading');
+            
+            // Mostrar loading
+            checkBtn.disabled = true;
+            loadingDiv.style.display = 'block';
+            messageDiv.style.display = 'none';
+            
+            try {
+                // Simular verificação (sempre retorna fechado)
+                await new Promise(resolve => setTimeout(resolve, 1200));
+                
+                const now = new Date();
+                const reopenTime = SYSTEM_CONFIG.reopenTime;
+                
+                // Verificar se já passou do horário de reabertura
+                if (now >= reopenTime) {
+                    showMessage(
+                        "✅ O sistema deve estar reaberto agora! Tente acessar novamente.",
+                        "info"
+                    );
+                } else {
+                    // Calcular quanto tempo falta
+                    const timeDiff = reopenTime - now;
+                    const hoursLeft = Math.floor(timeDiff / (1000 * 60 * 60));
+                    const minutesLeft = Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60));
+                    
+                    showMessage(
+                        `❌ Sistema ainda fechado. Previsão de reabertura: ${hoursLeft}h ${minutesLeft}min`,
+                        "error"
+                    );
+                }
+                
+            } catch (error) {
+                console.error("Erro ao verificar status:", error);
+                showMessage(
+                    "⚠️ Erro ao verificar status. Tente novamente mais tarde.",
+                    "error"
+                );
+            } finally {
+                // Esconder loading
+                checkBtn.disabled = false;
+                loadingDiv.style.display = 'none';
+                
+                // Adicionar efeito visual ao status box
+                const statusBox = document.querySelector('.status-box');
+                statusBox.classList.add('pulse');
+                setTimeout(() => {
+                    statusBox.classList.remove('pulse');
+                }, 1000);
+            }
+        }
+        
+        function showMessage(text, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.textContent = text;
+            messageDiv.className = "message " + type;
+            messageDiv.style.display = 'block';
+            
+            // Auto-esconder após 5 segundos
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 5000);
+        }
+        
+        // Mostrar notificação informativa ao carregar
+        document.addEventListener('DOMContentLoaded', function() {
+            // Mostrar hora atual
+            const now = new Date();
+            const options = {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            };
+            const timeString = now.toLocaleDateString('pt-BR', options);
+            
+            console.log(`Sistema de Check-in - Status: FECHADO`);
+            console.log(`Data/hora da verificação: ${timeString}`);
+            console.log(`Previsão de reabertura: ${SYSTEM_CONFIG.reopenTime.toLocaleDateString('pt-BR', options)}`);
+            
+            // Mostrar mensagem inicial
+            setTimeout(() => {
+                showMessage(
+                    "ℹ️ O sistema de check-in está temporariamente fechado.",
+                    "info"
+                );
+            }, 1000);
+            
+            // Atualizar o subtítulo com a data/hora
+            const subtitle = document.querySelector('.subtitle');
+            const originalText = subtitle.textContent;
+            subtitle.textContent = `${originalText} | ${now.toLocaleDateString('pt-BR')}`;
+            
+            // Efeito de digitação no título
+            const title = document.querySelector('h1');
+            const titleText = title.textContent;
+            title.textContent = '';
+            
+            let i = 0;
+            function typeWriter() {
+                if (i < titleText.length) {
+                    title.textContent += titleText.charAt(i);
+                    i++;
+                    setTimeout(typeWriter, 50);
+                }
+            }
+            
+            // Iniciar efeito após 0.5 segundos
+            setTimeout(typeWriter, 500);
+        });
+        
+        // Função para mostrar informações de suporte
+        function showSupportInfo() {
+            const supportInfo = `
+                📞 SUPORTE AO CLIENTE
+                
+                Para informações sobre o check-in:
+                
+                📧 E-mail: ${SYSTEM_CONFIG.supportEmail}
+                📞 Telefone: ${SYSTEM_CONFIG.supportPhone}
+                
+                Horário de atendimento: 24 horas
+                
+                Status atual: CHECK-IN FECHADO
+                Data/hora: ${new Date().toLocaleString('pt-BR')}
+            `;
+            
+            alert(supportInfo);
+        }
+        
+        // Adicionar botão de suporte no rodapé
+        document.addEventListener('DOMContentLoaded', function() {
+            const footer = document.querySelector('footer');
+            const supportBtn = document.createElement('button');
+            supportBtn.innerHTML = '<i class="fas fa-headset"></i> Suporte';
+            supportBtn.style.cssText = `
+                background: rgba(255, 255, 255, 0.1);
+                border: 1px solid rgba(255, 255, 255, 0.2);
+                color: #cbd5e0;
+                padding: 8px 15px;
+                border-radius: 6px;
+                margin-top: 10px;
+                cursor: pointer;
+                font-size: 0.9rem;
+                transition: all 0.3s;
+            `;
+            supportBtn.addEventListener('mouseenter', function() {
+                this.style.background = 'rgba(255, 255, 255, 0.2)';
+            });
+            supportBtn.addEventListener('mouseleave', function() {
+                this.style.background = 'rgba(255, 255, 255, 0.1)';
+            });
+            supportBtn.addEventListener('click', showSupportInfo);
+            
+            footer.appendChild(supportBtn);
+        });
+    </script>
+</body>
+</html>
